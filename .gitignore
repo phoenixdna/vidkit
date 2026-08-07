@@ -1,0 +1,18 @@
+# 运行时产物（含个人视频、字幕文本、成品，不要上传）
+.tmp/
+output/
+cache/
+assets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

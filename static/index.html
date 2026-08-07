@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>视频号工作台 · 字幕 + 封面</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+  --fg:#e6e9ef; --dim:#8b93a3; --acc:#4a9eff; --ok:#3ecf8e; --warn:#ffb020; --err:#ff5c5c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+button{font-family:inherit;font-size:13px;cursor:pointer;border-radius:7px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:7px 14px}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){filter:brightness(1.12)}
+button.sm{padding:3px 9px;font-size:12px}
+input,textarea,select{font-family:inherit;font-size:13px;background:#0c0e12;
+  color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+textarea{resize:vertical;line-height:1.5}
+header{display:flex;align-items:center;gap:20px;padding:14px 24px;
+  border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.5px}
+nav{display:flex;gap:6px}
+nav button{border-radius:20px;padding:6px 16px}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+nav button .badge{display:inline-block;width:7px;height:7px;border-radius:50%;
+  margin-left:7px;vertical-align:middle;background:var(--ok)}
+nav button.skip .badge{background:#4a5160}
+nav button.skip{color:var(--dim)}
+nav button.skip.on{color:#fff}
+.toggle{padding:13px 16px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel);margin-bottom:16px;gap:11px}
+.toggle.off{opacity:.62}
+.toggle input{width:18px;height:18px}
+.toggle b{font-size:14px}
+.faded{opacity:.4;pointer-events:none}
+.sum{display:flex;gap:10px;align-items:flex-start;padding:9px 0;
+  border-bottom:1px solid #21252e;font-size:13px}
+.sum:last-child{border-bottom:none}
+.sum .ic{font-size:15px;line-height:1.4;width:18px;flex-shrink:0}
+.sum.on .ic{color:var(--ok)}
+.sum.off{color:var(--dim)}
+.sum.warn .ic{color:var(--warn)}
+main{padding:22px 24px 60px;max-width:1500px;margin:0 auto}
+.step{display:none}.step.on{display:block}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.spacer{flex:1}
+.dim{color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:10px;
+  overflow:hidden;cursor:pointer;transition:.15s}
+.card:hover{border-color:#3d4char}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 3px rgba(74,158,255,.16)}
+.card img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+.card .meta{padding:8px 10px;font-size:12px}
+.card .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.card .sub{color:var(--dim);font-size:11px;margin-top:3px;display:flex;gap:8px}
+.tag{background:rgba(62,207,142,.15);color:var(--ok);border-radius:4px;padding:0 5px;font-size:10px}
+.split{display:grid;grid-template-columns:210px 1fr;gap:18px;align-items:start}
+.split3{display:grid;grid-template-columns:200px 340px 1fr;gap:18px;align-items:start}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:6px;max-height:78vh;overflow:auto}
+.list div.it{padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12.5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list div.it:hover{background:var(--panel2)}
+.list div.it.on{background:var(--acc);color:#fff;font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;color:var(--dim);font-weight:600;padding:6px 8px;
+  border-bottom:1px solid var(--line)}
+td{padding:5px 8px;border-bottom:1px solid #21252e;vertical-align:top}
+td input.t{width:66px;text-align:center;padding:5px 4px;font-size:12px}
+td textarea{width:100%;min-height:34px}
+tr.act{background:rgba(74,158,255,.09)}
+.fld{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.fld label{width:74px;color:var(--dim);font-size:12px;flex-shrink:0}
+.fld input[type=range]{flex:1;accent-color:var(--acc)}
+.fld input[type=color]{width:38px;height:28px;padding:2px;cursor:pointer}
+.fld .val{width:42px;text-align:right;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.fld input[type=number]{width:70px}
+.sec{font-size:12px;font-weight:700;color:var(--acc);margin:18px 0 10px;
+  padding-bottom:6px;border-bottom:1px solid var(--line);letter-spacing:.5px}
+.sec:first-child{margin-top:0}
+#coverPrev{width:100%;max-width:330px;border-radius:10px;display:block;
+  border:1px solid var(--line);background:#000}
+#coverWrap,#subWrap{position:relative;display:inline-block;line-height:0;touch-action:none}
+#subPrev{width:100%;max-width:300px;border-radius:10px;display:block;
+  border:1px solid var(--line);background:#000}
+#subDrag{position:absolute;display:none;border:2px dashed rgba(74,158,255,.95);
+  border-radius:6px;background:rgba(74,158,255,.12);cursor:ns-resize;
+  box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#subDrag:hover{background:rgba(74,158,255,.26)}
+#subDrag.grabbing{background:rgba(74,158,255,.32)}
+#subDrag::after{content:"上下拖动";position:absolute;left:50%;top:-9px;
+  transform:translate(-50%,-100%);font-size:11px;color:#fff;line-height:1;
+  background:rgba(74,158,255,.92);padding:3px 8px;border-radius:9px;
+  opacity:0;transition:.15s;white-space:nowrap}
+#subDrag:hover::after{opacity:1}
+button.ptab.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#wmWrap{position:relative;display:inline-block;line-height:0;touch-action:none;width:100%}
+#wmPrev{width:100%;max-width:660px;border-radius:8px;display:block;
+  border:1px solid var(--line);background:#000}
+#wmBoxes{position:absolute;inset:0;pointer-events:none}
+.wmbox{position:absolute;border:2px solid rgba(255,80,80,.95);cursor:move;
+  background:rgba(255,80,80,.14);pointer-events:auto}
+.wmbox:hover{background:rgba(255,80,80,.26)}
+.wmbox .hd{position:absolute;right:-6px;bottom:-6px;width:13px;height:13px;
+  background:#ff5050;border:2px solid #fff;border-radius:3px;cursor:nwse-resize}
+.wmbox .no{position:absolute;left:0;top:-19px;font-size:11px;color:#fff;
+  background:rgba(255,80,80,.95);padding:1px 6px;border-radius:4px;line-height:1.5}
+.wmrow{display:flex;gap:5px;align-items:center;margin-bottom:7px;font-size:12px}
+.wmrow input{width:52px;padding:4px 5px;text-align:center}
+.wmrow .lb{color:var(--dim);font-size:11px}
+#dragBox{position:absolute;display:none;border:2px dashed rgba(74,158,255,.95);
+  border-radius:8px;background:rgba(74,158,255,.10);cursor:grab;
+  box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#dragBox:hover{background:rgba(74,158,255,.22)}
+#dragBox.grabbing{cursor:grabbing;background:rgba(74,158,255,.28)}
+#dragBox.vlock{cursor:ns-resize}
+#dragBox.vlock::after{content:"上下拖动"}
+#dragBox::after{content:"任意拖动";position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);font-size:11px;color:#fff;line-height:1;
+  background:rgba(74,158,255,.9);padding:2px 7px;border-radius:9px;
+  opacity:0;transition:.15s;white-space:nowrap}
+#dragBox:hover::after{opacity:1}
+video{width:100%;max-width:300px;border-radius:10px;background:#000;display:block}
+.prog{height:7px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:.3s}
+.log{background:#0a0c0f;border:1px solid var(--line);border-radius:8px;padding:11px 13px;
+  font:12px/1.75 Consolas,monospace;max-height:230px;overflow:auto;white-space:pre-wrap}
+.log .e{color:var(--err)}.log .k{color:var(--ok)}
+.empty{color:var(--dim);text-align:center;padding:60px 20px}
+.chk{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.chk input{accent-color:var(--acc);width:15px;height:15px;cursor:pointer}
+.hint{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.6}
+.files a{display:inline-block;color:var(--acc);text-decoration:none;padding:4px 10px;
+  background:var(--panel2);border-radius:6px;margin:0 6px 6px 0;font-size:12px}
+.files a:hover{background:#252a35}
+.logoit{padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+  margin-bottom:7px;gap:10px;background:var(--panel2)}
+.logoit:hover{border-color:#3d4557}
+.logoit.on{border-color:var(--acc);background:rgba(74,158,255,.10)}
+.logoit input[type=radio]{accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <h1>视频号工作台</h1>
+  <nav>
+    <button data-s="1" class="on">选视频</button>
+    <button data-s="6" data-opt="wm">去水印<i class="badge"></i></button>
+    <button data-s="2" data-opt="sub">字幕<i class="badge"></i></button>
+    <button data-s="3" data-opt="cover">封面<i class="badge"></i></button>
+    <button data-s="4" data-opt="outro">片尾<i class="badge"></i></button>
+    <button data-s="5">导出</button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="dim" id="selInfo">未选择</span>
+</header>
+
+<main>
+<!-- ============ 1 选视频 ============ -->
+<section class="step on" id="s1">
+  <div class="bar">
+    <button onclick="loadVideos()">刷新列表</button>
+    <button onclick="selectAll(true)">全选</button>
+    <button onclick="selectAll(false)">清空</button>
+    <span class="spacer"></span>
+    <button class="primary" onclick="go(2)">下一步 · 字幕 →</button>
+  </div>
+  <div class="grid" id="vgrid"><div class="empty">加载中…</div></div>
+</section>
+
+<!-- ============ 2 字幕 ============ -->
+<section class="step" id="s2">
+  <label class="chk toggle" id="tgSub"><input type="checkbox" data-flow="sub" checked>
+    <b>给视频加字幕</b>
+    <span class="dim">这一步可跳过 —— 关掉后导出的视频不带字幕，也不必做语音识别</span></label>
+  <div id="paneSub">
+  <div class="bar">
+    <button class="primary" onclick="runASR()" id="asrBtn">🎙 识别选中视频的字幕</button>
+    <button onclick="saveSubs()">保存当前修改</button>
+    <span class="spacer"></span>
+    <button class="primary" onclick="go(3)">下一步 · 封面 →</button>
+  </div>
+  <div class="prog" id="asrProg" style="display:none"><i></i></div>
+  <div class="log" id="asrLog" style="display:none"></div>
+
+  <div class="split3" style="margin-top:16px">
+    <div class="list" id="subList"></div>
+    <div>
+      <div class="bar" style="margin-bottom:10px;gap:6px">
+        <button class="sm ptab on" data-p="prev">字幕位置</button>
+        <button class="sm ptab" data-p="play">播放试听</button>
+      </div>
+      <div id="prevPane">
+        <div id="subWrap">
+          <img id="subPrev" alt="字幕位置预览">
+          <div id="subDrag"></div>
+        </div>
+        <div class="hint" id="subPrevHint">这是 libass 实际渲染的一帧，和成品完全一致。
+          上下拖蓝框调字幕高度；<b style="color:#ff7b7b">红区</b>是视频号底部按钮可能遮挡的范围。
+          点右侧表格任意一句可预览那一句。</div>
+      </div>
+      <video id="player" controls preload="metadata" style="display:none"></video>
+      <div class="panel" style="margin-top:14px">
+        <div class="sec">字幕统一样式</div>
+        <div id="subStyle"></div>
+        <div class="hint">样式对所有视频生效。</div>
+      </div>
+    </div>
+    <div class="panel" style="max-height:78vh;overflow:auto">
+      <table id="subTable"><tbody><tr><td class="empty">
+        先在上方点「识别选中视频的字幕」</td></tr></tbody></table>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- ============ 3 封面 ============ -->
+<section class="step" id="s3">
+  <label class="chk toggle" id="tgCover"><input type="checkbox" data-flow="cover" checked>
+    <b>做封面</b>
+    <span class="dim">这一步可跳过 —— 关掉后不生成封面图，也不在片头插入封面</span></label>
+  <div id="paneCover">
+  <div class="bar">
+    <span class="dim">用 <b style="color:var(--warn)">[方括号]</b> 包住要高亮的词，如：三招搞定[短视频]</span>
+    <span class="spacer"></span>
+    <button onclick="applyTitleAll()">把当前标题套用到全部</button>
+    <button class="primary" onclick="go(4)">下一步 · 片尾 →</button>
+  </div>
+  <div class="split3" style="margin-top:4px">
+    <div class="list" id="covList"></div>
+    <div>
+      <div id="coverWrap">
+        <img id="coverPrev" alt="封面预览">
+        <div id="dragBox"></div>
+      </div>
+      <label class="chk" style="margin-top:11px"><input type="checkbox" id="lockCenter" checked>
+        <b>水平居中</b><span class="dim">（锁定时只能上下拖；取消后可自由移动）</span></label>
+      <div class="bar" style="margin:10px 0 0">
+        <button class="sm" onclick="resetPos()">↺ 恢复默认位置</button>
+        <button class="sm" onclick="applyPosAll()">位置套用到全部</button>
+        <span class="dim" id="posInfo">自动居中</span>
+      </div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="guides"
+        onchange="renderCover()"><span class="dim">显示安全区参考（红=可能被遮挡，绿框=方形裁切范围）</span></label>
+    </div>
+    <div class="panel" style="max-height:78vh;overflow:auto">
+      <div class="sec">封面标题</div>
+      <textarea id="covTitle" rows="3" style="width:100%"
+        placeholder="输入醒目标题，回车可强制换行"></textarea>
+      <div class="fld" style="margin-top:11px">
+        <label>取帧时间</label>
+        <input type="range" id="frameAt" min="0" max="10" step="0.1" value="0">
+        <span class="val" id="frameAtV">0.0s</span>
+      </div>
+      <div class="hint">默认取第一帧。若首帧是黑场或糊了，拖动这里换一帧。</div>
+      <div id="covStyle"></div>
+
+      <div class="sec">封面怎么用</div>
+      <div class="fld">
+        <label>片头停留</label>
+        <input type="range" id="coverLead" min="0" max="3" step="0.5" value="1">
+        <span class="val" id="coverLeadV">1.0s</span>
+      </div>
+      <div class="hint">把封面作为视频第一帧接在最前面，上传视频号时选「首帧」即为封面。
+        设为 0 则只导出封面图、不动视频。</div>
+      <label class="chk" style="margin-top:11px"><input type="checkbox" id="saveCoverJpg" checked>
+        另存封面图 <span class="dim">输出 <code>xxx_封面.jpg</code></span></label>
+      <label class="chk" style="margin-top:9px"><input type="checkbox" id="embedPoster">
+        写入 mp4 封面元数据 <span class="dim">（视频号不一定读）</span></label>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- ============ 4 片尾 ============ -->
+<section class="step" id="s4">
+  <label class="chk toggle" id="tgOutro"><input type="checkbox" data-flow="outro">
+    <b>加片尾 logo</b>
+    <span class="dim">这一步可跳过 —— 关掉后视频结尾不接任何内容</span></label>
+  <div id="paneOutro">
+    <div class="panel" style="max-width:760px">
+      <div class="sec">选择片尾视频</div>
+      <div class="bar">
+        <button onclick="$('#logoFile').click()">＋ 上传本地视频</button>
+        <input type="file" id="logoFile" accept="video/*" style="display:none">
+        <span class="dim" id="logoMsg"></span>
+      </div>
+      <div id="logoList" style="margin-top:10px"></div>
+      <div class="hint">片尾接在正片之后。分辨率/帧率与正片不同会自动缩放居中补黑边、
+        无声片尾自动补静音，不会错位。上传的文件存在 <code>vidkit\assets\</code>，可反复使用。</div>
+      <div class="bar" style="margin-top:18px">
+        <span class="spacer"></span>
+        <button class="primary" onclick="go(5)">下一步 · 导出 →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 去水印 ============ -->
+<section class="step" id="s6">
+  <label class="chk toggle" id="tgWm"><input type="checkbox" data-flow="wm">
+    <b>去除固定水印</b>
+    <span class="dim">这一步可跳过 —— 只对画面里位置固定不动的水印有效</span></label>
+  <div id="paneWm">
+    <div class="bar">
+      <button class="primary" onclick="runWmDetect()" id="wmBtn">自动检测选中视频</button>
+      <label class="chk"><input type="checkbox" id="wmTL" checked>左上</label>
+      <label class="chk"><input type="checkbox" id="wmTR">右上</label>
+      <label class="chk"><input type="checkbox" id="wmBL">左下</label>
+      <label class="chk"><input type="checkbox" id="wmBR" checked>右下</label>
+      <span class="spacer"></span>
+      <button class="primary" onclick="go(2)">下一步 · 字幕 →</button>
+    </div>
+    <div class="prog" id="wmProg" style="display:none"><i></i></div>
+    <div class="log" id="wmLog" style="display:none"></div>
+
+    <div class="split3" style="margin-top:16px;grid-template-columns:200px 1fr 300px">
+      <div class="list" id="wmList"></div>
+      <div>
+        <div id="wmWrap">
+          <img id="wmPrev" alt="去水印预览">
+          <div id="wmBoxes"></div>
+        </div>
+        <div class="hint">左半是原画、右半是去除后。红框可直接拖动，拖右下角小方块改大小。
+          框要完整盖住水印，稍微大一点没关系。</div>
+      </div>
+      <div class="panel" style="max-height:78vh;overflow:auto">
+        <div class="sec">水印区域</div>
+        <div id="wmFields"></div>
+        <div class="bar" style="margin-top:12px">
+          <button class="sm" onclick="addWmBox()">＋ 手动加一个</button>
+          <button class="sm" onclick="saveWm()">保存</button>
+        </div>
+        <div class="fld" style="margin-top:14px">
+          <label>预览时间</label>
+          <input type="range" id="wmAt" min="0" max="10" step="0.5" value="1">
+          <span class="val" id="wmAtV">1.0s</span>
+        </div>
+        <div class="hint">自动检测不一定准，尤其水印半透明或背景复杂时。
+          换个时间点看看不同画面下的效果。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 导出 ============ -->
+<section class="step" id="s5">
+  <div class="panel" style="max-width:760px">
+    <div class="sec">本次将执行</div>
+    <div id="expSummary"></div>
+    <div class="bar" style="margin-top:20px">
+      <button class="primary" onclick="runExport()" id="expBtn">开始导出</button>
+      <span class="dim" id="expInfo"></span>
+    </div>
+    <div class="prog" id="expProg" style="display:none"><i></i></div>
+    <div class="log" id="expLog" style="display:none"></div>
+    <div class="sec">输出文件</div>
+    <div class="files" id="outFiles"><span class="dim">暂无</span></div>
+    <div class="hint">文件位于 <code>D:\Downloads\vidkit\output\</code></div>
+  </div>
+</section>
+</main>
+
+<script>
+let VIDEOS=[], SEL=new Set(), STYLE=null, CUR=null, CURSUBS=[], CURCOV=null;
+let COVPOS=null, LASTBOX=null, IMGSIZE=null, COVCENTER=true;
+let SUBIDX=0, SUBBOX=null, SUBSIZE=null;
+let FLOW={wm:false,sub:true,cover:true,outro:false};   // 每一步是否启用
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const api=(u,o)=>fetch(u,o).then(r=>{if(!r.ok)return r.text().then(t=>{throw Error(t)});return r.json()});
+
+/* ---------- 导航 ---------- */
+$$('nav button').forEach(b=>b.onclick=()=>go(+b.dataset.s));
+function go(n){
+  $$('nav button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));
+  $$('.step').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
+  if(n===2)buildSubList();
+  if(n===3)buildCovList();
+  if(n===4)loadLogos();
+  if(n===6)buildWmList();
+  if(n===5){$('#expInfo').textContent=`已选 ${SEL.size} 个视频`;
+            loadOutput();buildSummary();}
+}
+
+/* ---------- 各步骤的启用/跳过 ---------- */
+function flowOn(k){return FLOW[k]!==false}
+function applyFlow(){
+  const map={wm:['#tgWm','#paneWm'],sub:['#tgSub','#paneSub'],
+             cover:['#tgCover','#paneCover'],outro:['#tgOutro','#paneOutro']};
+  for(const k in map){
+    const on=flowOn(k),[tg,pane]=map[k];
+    const t=$(tg),p=$(pane);
+    if(t){t.classList.toggle('off',!on);
+          const i=t.querySelector('input');if(i)i.checked=on}
+    if(p)p.classList.toggle('faded',!on);
+    const nb=$(`nav button[data-opt="${k}"]`);
+    if(nb)nb.classList.toggle('skip',!on);
+  }
+}
+$$('[data-flow]').forEach(inp=>inp.addEventListener('change',()=>{
+  FLOW[inp.dataset.flow]=inp.checked;
+  STYLE.flow=FLOW;saveStyle();applyFlow();
+}));
+
+/* ---------- 导出前的汇总 ---------- */
+function buildSummary(){
+  const vs=selVids();
+  const nSub=vs.filter(v=>v.has_subs).length;
+  const lead=+$('#coverLead').value;
+  const outro=STYLE.video.outro||'';
+  const rows=[];
+  rows.push({on:vs.length>0,t:vs.length?`处理 ${vs.length} 个视频`:'还没选视频',
+    d:vs.length?vs.map(v=>v.name).join('、'):'回到第 1 步勾选'});
+  if(flowOn('wm')){
+    const nW=vs.filter(v=>v.wm_n>0).length;
+    rows.push({on:nW>0,warn:nW<vs.length,t:'去除固定水印',
+      d:nW===vs.length?`${nW} 个已标定区域`
+        :`${nW}/${vs.length} 已标定，其余不处理`});
+  } else rows.push({off:1,t:'去水印',d:'已跳过'});
+  if(flowOn('sub'))
+    rows.push({on:nSub>0,warn:nSub<vs.length,t:'烧录字幕到画面',
+      d:nSub===vs.length?`${nSub} 个视频已识别`
+        :`${nSub}/${vs.length} 已识别，未识别的将不带字幕`});
+  else rows.push({off:1,t:'字幕',d:'已跳过'});
+  if(flowOn('cover')){
+    const nT=vs.filter(v=>(v.title||'').trim()).length;
+    rows.push({on:nT>0,warn:nT<vs.length,t:lead>0?`生成封面并接在片头 ${lead}s`:'只生成封面图',
+      d:nT===vs.length?`${nT} 个已填标题`:`${nT}/${vs.length} 已填标题，其余为无字封面`});
+  } else rows.push({off:1,t:'封面',d:'已跳过'});
+  if(flowOn('outro'))
+    rows.push({on:!!outro,warn:!outro,t:'接上片尾',
+      d:outro||'还没选片尾文件，回到第 4 步选一个'});
+  else rows.push({off:1,t:'片尾',d:'已跳过'});
+  $('#expSummary').innerHTML=rows.map(r=>{
+    const cls=r.off?'off':(r.warn?'warn':(r.on?'on':'warn'));
+    const ic=r.off?'—':(r.on&&!r.warn?'✓':'!');
+    return `<div class="sum ${cls}"><span class="ic">${ic}</span>
+      <span><b>${r.t}</b><br><span class="dim" style="font-size:12px">${r.d}</span></span></div>`;
+  }).join('');
+}
+const selVids=()=>VIDEOS.filter(v=>SEL.has(v.vid));
+function updSel(){
+  $('#selInfo').textContent=SEL.size?`已选 ${SEL.size} 个`:'未选择';
+}
+
+/* ---------- 1 视频列表 ---------- */
+async function loadVideos(){
+  $('#vgrid').innerHTML='<div class="empty">扫描中…</div>';
+  VIDEOS=await api('/api/videos');
+  if(!VIDEOS.length){$('#vgrid').innerHTML='<div class="empty">未找到视频文件</div>';return}
+  $('#vgrid').innerHTML=VIDEOS.map(v=>`
+    <div class="card ${SEL.has(v.vid)?'sel':''}" data-v="${v.vid}">
+      <img loading="lazy" src="/api/thumb/${v.vid}">
+      <div class="meta">
+        <div class="nm" title="${v.rel}">${v.name}</div>
+        <div class="sub"><span>${v.w}×${v.h}</span><span>${v.duration.toFixed(1)}s</span>
+        ${v.has_subs?`<span class="tag">${v.n_subs}句</span>`:''}</div>
+      </div>
+    </div>`).join('');
+  $$('#vgrid .card').forEach(c=>c.onclick=()=>{
+    const id=c.dataset.v;
+    SEL.has(id)?SEL.delete(id):SEL.add(id);
+    c.classList.toggle('sel',SEL.has(id));updSel();
+  });
+  updSel();
+}
+function selectAll(on){
+  SEL=on?new Set(VIDEOS.map(v=>v.vid)):new Set();
+  $$('#vgrid .card').forEach(c=>c.classList.toggle('sel',SEL.has(c.dataset.v)));
+  updSel();
+}
+
+/* ---------- 样式面板 ---------- */
+const SUB_FLD=[
+  ['size','字号','range',24,90,1],['max_chars','每行字数','range',6,26,1],
+  ['bottom_margin','底边距','range',40,420,5],['outline_w','描边粗细','range',0,8,1],
+  ['color','文字色','color'],['outline','描边色','color'],
+  ['font','字体','sel'],['bg_box','背景色块','bool'],
+];
+const COV_FLD=[
+  ['__s','标题边框','head'],
+  ['box_style','边框样式','opts',[['outline','圆角线框'],['solid','实心色块'],
+    ['lines','上下双横线'],['card','半透明卡片'],['none','无边框']]],
+  ['box_border_w','边框粗细','range',0,14,1],['box_radius','圆角','range',0,70,2],
+  ['box_pad_x','左右内边距','range',8,110,2],['box_pad_y','上下内边距','range',4,80,2],
+  ['box_border','边框色','color'],['box_fill','框内底色','color'],
+  ['box_fill_opacity','框内浓度','range',0,100,2],
+  ['__t','文字','head'],
+  ['size','字号','range',36,150,2],['max_chars','每行字数','range',4,18,1],
+  ['bottom_margin','底边距','range',60,900,10],['line_gap','行间距','range',0,70,2],
+  ['stroke_w','文字描边','range',0,10,1],
+  ['color','文字色','color'],['accent','高亮色','color'],['stroke_color','描边色','color'],
+  ['align','对齐','sel2'],['font','字体','sel'],
+  ['__m','画面遮罩','head'],
+  ['mask_opacity','遮罩浓度','range',0,100,2],['mask_height','遮罩高度','range',15,100,2],
+];
+function buildStylePanel(el,group,flds,onchange){
+  el.innerHTML=flds.map(([k,lb,tp,mn,mx,st])=>{
+    const v=STYLE[group][k];
+    if(tp==='head')return `<div class="sec">${lb}</div>`;
+    if(tp==='opts')return `<div class="fld"><label>${lb}</label><select data-k="${k}" style="flex:1">
+      ${mn.map(([ov,ol])=>`<option value="${ov}"${v===ov?' selected':''}>${ol}</option>`).join('')}
+      </select></div>`;
+    if(tp==='range')return `<div class="fld"><label>${lb}</label>
+      <input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${v}">
+      <span class="val">${v}</span></div>`;
+    if(tp==='color')return `<div class="fld"><label>${lb}</label>
+      <input type="color" data-k="${k}" value="${v}"><span class="val">${v}</span></div>`;
+    if(tp==='bool')return `<div class="fld"><label>${lb}</label>
+      <input type="checkbox" data-k="${k}" ${v?'checked':''} style="accent-color:var(--acc)"></div>`;
+    if(tp==='sel')return `<div class="fld"><label>${lb}</label><select data-k="${k}" style="flex:1">
+      <option value="yahei-bold"${v==='yahei-bold'?' selected':''}>微软雅黑 粗</option>
+      <option value="yahei"${v==='yahei'?' selected':''}>微软雅黑</option>
+      <option value="simhei"${v==='simhei'?' selected':''}>黑体</option></select></div>`;
+    if(tp==='sel2')return `<div class="fld"><label>${lb}</label><select data-k="${k}" style="flex:1">
+      <option value="center"${v==='center'?' selected':''}>居中</option>
+      <option value="left"${v==='left'?' selected':''}>左对齐</option>
+      <option value="right"${v==='right'?' selected':''}>右对齐</option></select></div>`;
+  }).join('');
+  el.querySelectorAll('[data-k]').forEach(inp=>{
+    const ev=inp.type==='range'?'input':'change';
+    inp.addEventListener(ev,()=>{
+      let val=inp.type==='checkbox'?inp.checked:
+              (inp.type==='range'?+inp.value:inp.value);
+      STYLE[group][inp.dataset.k]=val;
+      const vs=inp.parentElement.querySelector('.val');
+      if(vs)vs.textContent=val;
+      saveStyle();onchange&&onchange();
+    });
+  });
+}
+let styleTimer;
+function saveStyle(){
+  clearTimeout(styleTimer);
+  styleTimer=setTimeout(()=>api('/api/style',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({style:STYLE})}),350);
+}
+
+/* ---------- 2 字幕 ---------- */
+function buildSubList(){
+  const vs=selVids();
+  $('#subList').innerHTML=vs.length?vs.map(v=>
+    `<div class="it ${CUR===v.vid?'on':''}" data-v="${v.vid}">${v.name}
+     ${v.has_subs?` <span class="dim">(${v.n_subs})</span>`:''}</div>`).join('')
+    :'<div class="empty">先在第 1 步选视频</div>';
+  $$('#subList .it').forEach(d=>d.onclick=()=>openSub(d.dataset.v));
+  if(vs.length&&!vs.find(v=>v.vid===CUR))openSub(vs[0].vid);
+}
+async function openSub(vid){
+  await saveSubs();
+  CUR=vid;
+  $$('#subList .it').forEach(d=>d.classList.toggle('on',d.dataset.v===vid));
+  $('#player').src='/api/video/'+vid;
+  SUBIDX=0;
+  let d;
+  try{d=await api('/api/subs/'+vid)}catch(e){
+    CURSUBS=[];
+    $('#subTable').innerHTML='<tbody><tr><td class="empty">该视频还没识别，点上方按钮识别</td></tr></tbody>';
+    renderSubPrev(0);
+    return;
+  }
+  CURSUBS=d.subs;renderSubTable();renderSubPrev(0);
+}
+function renderSubTable(){
+  if(!CURSUBS.length){
+    $('#subTable').innerHTML='<tbody><tr><td class="empty">没有字幕，点上方识别</td></tr></tbody>';return}
+  $('#subTable').innerHTML=`<thead><tr><th style="width:70px">开始</th>
+    <th style="width:70px">结束</th><th>文字（改错字直接编辑）</th><th style="width:96px"></th></tr></thead>
+    <tbody>${CURSUBS.map((s,i)=>`<tr data-i="${i}">
+      <td><input class="t" data-f="start" value="${s.start.toFixed(2)}"></td>
+      <td><input class="t" data-f="end" value="${s.end.toFixed(2)}"></td>
+      <td><textarea data-f="text">${s.text.replace(/</g,'&lt;')}</textarea></td>
+      <td><button class="sm" data-a="play" title="跳到这句">▶</button>
+          <button class="sm" data-a="merge" title="并入上一句">↑合</button>
+          <button class="sm" data-a="del" title="删除">✕</button></td>
+    </tr>`).join('')}</tbody>`;
+  $$('#subTable [data-f]').forEach(inp=>inp.onchange=async()=>{
+    const i=+inp.closest('tr').dataset.i,f=inp.dataset.f;
+    CURSUBS[i][f]=f==='text'?inp.value:parseFloat(inp.value)||0;
+    await saveSubs();
+    if(i===SUBIDX)renderSubPrev(0);      // 改的是正在预览的那句就刷新
+  });
+  // 点某一行即预览该句
+  $$('#subTable tbody tr').forEach(tr=>tr.addEventListener('click',e=>{
+    if(e.target.closest('button'))return;
+    SUBIDX=+tr.dataset.i;
+    $$('#subTable tr').forEach(r=>r.classList.remove('act'));
+    tr.classList.add('act');
+    renderSubPrev(0);
+  }));
+  $$('#subTable [data-a]').forEach(b=>b.onclick=async()=>{
+    const i=+b.closest('tr').dataset.i,a=b.dataset.a,p=$('#player');
+    if(a==='play'){
+      SUBIDX=i;showPane('play');
+      p.currentTime=CURSUBS[i].start;p.play();
+      $$('#subTable tr').forEach(r=>r.classList.remove('act'));
+      b.closest('tr').classList.add('act');return}
+    if(a==='del')CURSUBS.splice(i,1);
+    if(a==='merge'&&i>0){
+      CURSUBS[i-1].text+=CURSUBS[i].text;
+      CURSUBS[i-1].end=CURSUBS[i].end;CURSUBS.splice(i,1);
+    }
+    if(SUBIDX>=CURSUBS.length)SUBIDX=Math.max(0,CURSUBS.length-1);
+    renderSubTable();await saveSubs();renderSubPrev(0);
+  });
+}
+/* ---------- 字幕位置预览 ---------- */
+let subPrevTimer;
+function renderSubPrev(delay=280){
+  if(!CUR)return;
+  clearTimeout(subPrevTimer);
+  subPrevTimer=setTimeout(async()=>{
+    if(!CURSUBS.length){
+      $('#subPrev').removeAttribute('src');
+      $('#subDrag').style.display='none';
+      $('#subPrevHint').innerHTML='<span class="dim">该视频还没有字幕，先点上方识别。</span>';
+      return;
+    }
+    const r=await fetch('/api/sub/preview',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({vid:CUR,idx:SUBIDX,style:STYLE})});  // 带上当前样式，不等落盘
+    if(!r.ok)return;
+    const bx=r.headers.get('X-Box'),sz=r.headers.get('X-Size');
+    SUBBOX=bx?bx.split(',').map(Number):null;
+    SUBSIZE=sz?sz.split(',').map(Number):null;
+    const b=await r.blob();
+    const img=$('#subPrev'),old=img.src;
+    img.onload=placeSubDrag;
+    img.src=URL.createObjectURL(b);
+    if(old&&old.startsWith('blob:'))URL.revokeObjectURL(old);
+  },delay);
+}
+function placeSubDrag(){
+  const img=$('#subPrev'),b=$('#subDrag');
+  if(!SUBBOX||!SUBSIZE||!img.clientWidth){b.style.display='none';return}
+  const s=img.clientWidth/SUBSIZE[0];
+  Object.assign(b.style,{display:'block',left:SUBBOX[0]*s+'px',
+    top:SUBBOX[1]*s+'px',width:(SUBBOX[2]-SUBBOX[0])*s+'px',
+    height:Math.max((SUBBOX[3]-SUBBOX[1])*s,16)+'px'});
+}
+/* 把某个样式值同步回样式面板的控件显示 */
+function syncStyleInput(group,key){
+  const el=group==='sub'?$('#subStyle'):$('#covStyle');
+  const inp=el.querySelector(`[data-k="${key}"]`);
+  if(!inp)return;
+  inp.value=STYLE[group][key];
+  const v=inp.parentElement.querySelector('.val');
+  if(v)v.textContent=STYLE[group][key];
+}
+
+let subTimer;
+function saveSubs(){
+  if(!CUR||!CURSUBS.length)return Promise.resolve();
+  clearTimeout(subTimer);
+  return new Promise(r=>{subTimer=setTimeout(async()=>{
+    await api('/api/subs/'+CUR,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({subs:CURSUBS})}).catch(()=>{});r()},300)});
+}
+async function runASR(){
+  const vs=selVids();
+  if(!vs.length)return alert('先在第 1 步选择视频');
+  $('#asrBtn').disabled=true;
+  $('#asrProg').style.display='block';$('#asrLog').style.display='block';
+  $('#asrLog').innerHTML='首次运行要加载语音模型，约 10–30 秒…';
+  const {job}=await api('/api/transcribe',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({vids:vs.map(v=>v.vid)})});
+  poll(job,'#asrProg','#asrLog',async()=>{
+    $('#asrBtn').disabled=false;
+    await loadVideos();buildSubList();
+    if(CUR)openSub(CUR);
+  });
+}
+
+/* ---------- 3 封面 ---------- */
+function buildCovList(){
+  const vs=selVids();
+  $('#covList').innerHTML=vs.length?vs.map(v=>
+    `<div class="it ${CURCOV===v.vid?'on':''}" data-v="${v.vid}">${v.name}</div>`).join('')
+    :'<div class="empty">先在第 1 步选视频</div>';
+  $$('#covList .it').forEach(d=>d.onclick=()=>openCov(d.dataset.v));
+  if(vs.length&&!vs.find(v=>v.vid===CURCOV))openCov(vs[0].vid);
+}
+function openCov(vid){
+  CURCOV=vid;
+  const v=VIDEOS.find(x=>x.vid===vid);
+  $$('#covList .it').forEach(d=>d.classList.toggle('on',d.dataset.v===vid));
+  $('#covTitle').value=v.title||'';
+  $('#frameAt').max=Math.max(v.duration-0.1,0.1).toFixed(1);
+  $('#frameAt').value=v.frame_at||0;
+  $('#frameAtV').textContent=(+$('#frameAt').value).toFixed(1)+'s';
+  COVPOS=v.pos||null;
+  COVCENTER=v.center!==false;
+  $('#lockCenter').checked=COVCENTER;
+  updPosInfo();
+  renderCover(0);
+}
+let covTimer;
+function renderCover(delay=260){
+  if(!CURCOV)return;
+  clearTimeout(covTimer);
+  covTimer=setTimeout(async()=>{
+    const body={vid:CURCOV,title:$('#covTitle').value,
+      frame_at:+$('#frameAt').value,guides:$('#guides').checked,
+      pos:COVPOS,center:COVCENTER,style:STYLE};  // 同上，避免读到未落盘的旧样式
+    const r=await fetch('/api/cover/preview',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)return;
+    const bx=r.headers.get('X-Box'),sz=r.headers.get('X-Size');
+    LASTBOX=bx?bx.split(',').map(Number):null;
+    IMGSIZE=sz?sz.split(',').map(Number):null;
+    const b=await r.blob();
+    const img=$('#coverPrev'),old=img.src;
+    img.onload=placeDragBox;
+    img.src=URL.createObjectURL(b);
+    if(old.startsWith('blob:'))URL.revokeObjectURL(old);
+    const v=VIDEOS.find(x=>x.vid===CURCOV);
+    if(v){v.title=body.title;v.frame_at=body.frame_at;
+          v.pos=COVPOS;v.center=COVCENTER}
+  },delay);
+}
+
+/* 拖拽定位 */
+function placeDragBox(){
+  const img=$('#coverPrev'),b=$('#dragBox');
+  if(!LASTBOX||!IMGSIZE||!img.clientWidth){b.style.display='none';return}
+  const s=img.clientWidth/IMGSIZE[0];
+  Object.assign(b.style,{display:'block',left:LASTBOX[0]*s+'px',
+    top:LASTBOX[1]*s+'px',width:(LASTBOX[2]-LASTBOX[0])*s+'px',
+    height:(LASTBOX[3]-LASTBOX[1])*s+'px'});
+}
+function updPosInfo(){
+  const b=$('#dragBox');
+  b.classList.toggle('vlock',COVCENTER);
+  $('#posInfo').textContent=!COVPOS
+    ?(COVCENTER?'默认位置（居中）':'默认位置')
+    :(COVCENTER?`居中 · 高度 ${Math.round(COVPOS[1]*100)}%`
+              :`自由位置 ${Math.round(COVPOS[0]*100)}% , ${Math.round(COVPOS[1]*100)}%`);
+}
+function resetPos(){COVPOS=null;updPosInfo();renderCover(0)}
+async function applyPosAll(){
+  if(!confirm(`把当前标题位置套用到全部 ${SEL.size} 个视频？`))return;
+  for(const v of selVids()){
+    v.pos=COVPOS;v.center=COVCENTER;
+    await fetch('/api/cover/preview',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({vid:v.vid,title:v.title||'',
+        frame_at:v.frame_at||0,pos:COVPOS,center:COVCENTER})});
+  }
+  alert('位置已套用到全部');
+}
+function applyTitleAll(){
+  const t=$('#covTitle').value;
+  if(!t.trim())return alert('当前标题为空');
+  if(!confirm(`把「${t}」套用到全部 ${SEL.size} 个视频的封面？`))return;
+  (async()=>{
+    for(const v of selVids()){
+      v.title=t;
+      await fetch('/api/cover/preview',{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({vid:v.vid,title:t,frame_at:v.frame_at||0,
+          pos:v.pos||null,center:v.center!==false})});  // 保留各自已拖好的位置
+    }
+    alert('已套用');
+  })();
+}
+
+/* ---------- 去水印 ---------- */
+let WMCUR=null, WMBOXES=[], WMSIZE=null;
+function buildWmList(){
+  const vs=selVids();
+  $('#wmList').innerHTML=vs.length?vs.map(v=>
+    `<div class="it ${WMCUR===v.vid?'on':''}" data-v="${v.vid}">${v.name}</div>`).join('')
+    :'<div class="empty">先在第 1 步选视频</div>';
+  $$('#wmList .it').forEach(d=>d.onclick=()=>openWm(d.dataset.v));
+  if(vs.length&&!vs.find(v=>v.vid===WMCUR))openWm(vs[0].vid);
+}
+async function openWm(vid){
+  WMCUR=vid;
+  $$('#wmList .it').forEach(d=>d.classList.toggle('on',d.dataset.v===vid));
+  const v=VIDEOS.find(x=>x.vid===vid);
+  $('#wmAt').max=Math.max(v.duration-0.2,0.5).toFixed(1);
+  WMSIZE=[v.w,v.h];
+  try{const d=await api('/api/wm/'+vid);WMBOXES=(d.wm&&d.wm.boxes)||[]}
+  catch(e){WMBOXES=[]}
+  renderWm();
+}
+let wmTimer;
+function renderWm(delay=200){
+  if(!WMCUR)return;
+  renderWmFields();
+  clearTimeout(wmTimer);
+  wmTimer=setTimeout(async()=>{
+    const r=await fetch('/api/wm/preview',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({vid:WMCUR,boxes:WMBOXES,at:+$('#wmAt').value})});
+    if(!r.ok){$('#wmPrev').removeAttribute('src');return}
+    const b=await r.blob();
+    const img=$('#wmPrev'),old=img.src;
+    img.onload=placeWmBoxes;
+    img.src=URL.createObjectURL(b);
+    if(old&&old.startsWith('blob:'))URL.revokeObjectURL(old);
+  },delay);
+}
+/* 预览是左右并排图，左半宽度 = 原视频宽 */
+function wmScale(){
+  const img=$('#wmPrev');
+  if(!img.clientWidth||!WMSIZE)return 0;
+  return img.clientWidth/(WMSIZE[0]*2+8);   // 画布总宽 = 2*W + 间隔
+}
+function placeWmBoxes(){
+  const s=wmScale(),wrap=$('#wmBoxes');
+  if(!s){wrap.innerHTML='';return}
+  wrap.innerHTML=WMBOXES.map((b,i)=>
+    `<div class="wmbox" data-i="${i}" style="left:${b.x*s}px;top:${b.y*s}px;
+      width:${b.w*s}px;height:${b.h*s}px">
+      <span class="no">${i+1}</span><span class="hd"></span></div>`).join('');
+  bindWmDrag();
+}
+function renderWmFields(){
+  if(!WMBOXES.length){
+    $('#wmFields').innerHTML='<span class="dim">没有水印区域。点「自动检测」，'
+      +'或「手动加一个」自己框。</span>';return}
+  $('#wmFields').innerHTML=WMBOXES.map((b,i)=>`
+    <div style="border:1px solid var(--line);border-radius:7px;padding:8px;margin-bottom:8px">
+      <div class="wmrow"><b style="color:#ff7b7b">${i+1}</b>
+        <span class="dim">${b.corner||'手动'}</span>
+        ${b.conf?`<span class="dim">可信度 ${b.conf}</span>`:''}
+        <span class="spacer"></span>
+        <button class="sm" onclick="delWmBox(${i})">删</button></div>
+      <div class="wmrow">
+        <span class="lb">X</span><input data-i="${i}" data-k="x" value="${b.x}">
+        <span class="lb">Y</span><input data-i="${i}" data-k="y" value="${b.y}">
+        <span class="lb">宽</span><input data-i="${i}" data-k="w" value="${b.w}">
+        <span class="lb">高</span><input data-i="${i}" data-k="h" value="${b.h}">
+      </div>
+    </div>`).join('');
+  $$('#wmFields input').forEach(inp=>inp.onchange=()=>{
+    WMBOXES[+inp.dataset.i][inp.dataset.k]=Math.max(0,parseInt(inp.value)||0);
+    renderWm(0);
+  });
+}
+function bindWmDrag(){
+  const s=wmScale();
+  $$('#wmBoxes .wmbox').forEach(el=>{
+    const i=+el.dataset.i;
+    const start=(e,mode)=>{
+      e.preventDefault();e.stopPropagation();
+      const b={...WMBOXES[i]},sx=e.clientX,sy=e.clientY;
+      const move=ev=>{
+        const dx=(ev.clientX-sx)/s,dy=(ev.clientY-sy)/s;
+        const t=WMBOXES[i];
+        if(mode==='move'){t.x=Math.max(0,Math.round(b.x+dx));
+                          t.y=Math.max(0,Math.round(b.y+dy))}
+        else{t.w=Math.max(8,Math.round(b.w+dx));t.h=Math.max(6,Math.round(b.h+dy))}
+        el.style.left=t.x*s+'px';el.style.top=t.y*s+'px';
+        el.style.width=t.w*s+'px';el.style.height=t.h*s+'px';
+      };
+      const up=()=>{
+        document.removeEventListener('pointermove',move);
+        document.removeEventListener('pointerup',up);
+        renderWm(0);
+      };
+      document.addEventListener('pointermove',move);
+      document.addEventListener('pointerup',up);
+    };
+    el.addEventListener('pointerdown',e=>start(e,'move'));
+    el.querySelector('.hd').addEventListener('pointerdown',e=>start(e,'size'));
+  });
+}
+function addWmBox(){
+  const w=WMSIZE?WMSIZE[0]:720;
+  WMBOXES.push({corner:'手动',x:Math.round(w*0.04),y:20,
+                w:Math.round(w*0.35),h:44});
+  renderWm(0);
+}
+function delWmBox(i){WMBOXES.splice(i,1);renderWm(0)}
+async function saveWm(){
+  if(!WMCUR)return;
+  await api('/api/wm/'+WMCUR+'/save',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({boxes:WMBOXES})});
+  const v=VIDEOS.find(x=>x.vid===WMCUR);if(v)v.wm_n=WMBOXES.length;
+  $('#wmLog').style.display='block';
+  $('#wmLog').innerHTML=`<span class="k">✓ 已保存 ${WMBOXES.length} 个区域</span>`;
+}
+async function runWmDetect(){
+  const vs=selVids();
+  if(!vs.length)return alert('先在第 1 步选择视频');
+  const cs=[];
+  if($('#wmTL').checked)cs.push('tl');if($('#wmTR').checked)cs.push('tr');
+  if($('#wmBL').checked)cs.push('bl');if($('#wmBR').checked)cs.push('br');
+  if(!cs.length)return alert('至少勾一个角落');
+  $('#wmBtn').disabled=true;
+  $('#wmProg').style.display='block';$('#wmLog').style.display='block';
+  $('#wmLog').innerHTML='正在分析画面，每个视频约 2–5 秒…';
+  const {job}=await api('/api/wm/detect',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({vids:vs.map(v=>v.vid),corners:cs})});
+  poll(job,'#wmProg','#wmLog',()=>{$('#wmBtn').disabled=false;
+    if(WMCUR)openWm(WMCUR)});
+}
+$('#wmAt').addEventListener('input',()=>{
+  $('#wmAtV').textContent=(+$('#wmAt').value).toFixed(1)+'s';renderWm(0)});
+window.addEventListener('resize',placeWmBoxes);
+
+/* ---------- 片尾 logo ---------- */
+async function loadLogos(){
+  const ls=await api('/api/logos');
+  const cur=STYLE.video.outro||'';
+  $('#logoList').innerHTML=
+    `<label class="chk logoit${cur?'':' on'}" data-n="">
+       <input type="radio" name="lg" ${cur?'':'checked'}>
+       <span><b>不加片尾</b></span></label>`+
+    ls.map(l=>`<label class="chk logoit${cur===l.name?' on':''}" data-n="${l.name}">
+      <input type="radio" name="lg" ${cur===l.name?'checked':''}>
+      <img src="/api/logo/thumb/${encodeURIComponent(l.name)}"
+           style="width:34px;height:60px;object-fit:cover;border-radius:4px;background:#000">
+      <span><b>${l.name}</b><br><span class="dim" style="font-size:11px">
+        ${l.w}×${l.h} · ${l.duration}s · ${l.has_audio?'有声':'无声'}</span></span>
+      <span class="spacer"></span>
+      <button class="sm" onclick="delLogo(event,'${l.name}')">删除</button>
+    </label>`).join('');
+  $$('.logoit').forEach(el=>el.onclick=e=>{
+    if(e.target.closest('button'))return;
+    STYLE.video.outro=el.dataset.n;saveStyle();
+    $$('.logoit').forEach(x=>x.classList.toggle('on',x===el));
+    el.querySelector('input').checked=true;
+  });
+}
+async function delLogo(e,name){
+  e.preventDefault();e.stopPropagation();
+  if(!confirm(`删除片尾素材「${name}」？`))return;
+  await fetch('/api/logo/'+encodeURIComponent(name),{method:'DELETE'});
+  if(STYLE.video.outro===name){STYLE.video.outro='';saveStyle()}
+  loadLogos();
+}
+$('#logoFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('#logoMsg').textContent=`上传中 ${f.name}…`;
+  const fd=new FormData();fd.append('file',f);
+  const r=await fetch('/api/logo/upload',{method:'POST',body:fd});
+  if(!r.ok){$('#logoMsg').textContent='上传失败：'+(await r.text()).slice(0,120);return}
+  const d=await r.json();
+  $('#logoMsg').textContent=`已上传 ${d.name}（${d.w}×${d.h}, ${d.duration}s）`;
+  STYLE.video.outro=d.name;saveStyle();
+  e.target.value='';
+  loadLogos();
+});
+
+/* ---------- 4 导出 ---------- */
+async function runExport(){
+  const vs=selVids();
+  if(!vs.length)return alert('先在第 1 步选择视频');
+  const useCover=flowOn('cover'), useSub=flowOn('sub'), useOutro=flowOn('outro');
+  const lead=useCover?+$('#coverLead').value:0;
+  const outro=useOutro?(STYLE.video.outro||''):'';
+  // 三步全跳过时没有任何视频处理，只有封面图也可能没有
+  if(!useSub&&!useOutro&&(!useCover||(lead<=0&&!$('#saveCoverJpg').checked)))
+    return alert('字幕、封面、片尾都跳过了，没有可导出的内容');
+  $('#expBtn').disabled=true;
+  $('#expProg').style.display='block';$('#expLog').style.display='block';
+  $('#expLog').innerHTML='开始导出，视频重编码耗时约为时长的 0.3–1 倍…';
+  const {job}=await api('/api/export',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({vids:vs.map(v=>v.vid),
+      do_sub:useSub, burn_sub:useSub,
+      do_cover:useCover&&$('#saveCoverJpg').checked,
+      cover_lead:lead,
+      embed_poster:useCover&&$('#embedPoster').checked,
+      outro:outro, do_wm:flowOn('wm')})});
+  poll(job,'#expProg','#expLog',()=>{$('#expBtn').disabled=false;loadOutput()});
+}
+async function loadOutput(){
+  const fs=await api('/api/output');
+  $('#outFiles').innerHTML=fs.length?fs.map(f=>
+    `<a href="/output/${encodeURIComponent(f.name)}" target="_blank">${f.name}
+     <span class="dim">${(f.size/1048576).toFixed(1)}M</span></a>`).join('')
+    :'<span class="dim">暂无</span>';
+}
+
+/* ---------- 轮询 ---------- */
+function poll(job,progSel,logSel,done){
+  const t=setInterval(async()=>{
+    const j=await api('/api/job/'+job).catch(()=>null);
+    if(!j)return;
+    const pct=j.total?j.done/j.total*100:0;
+    $(progSel).querySelector('i').style.width=pct+'%';
+    let html=j.log.map(l=>`<span class="k">✓ ${l}</span>`).join('\n');
+    if(j.errors.length)html+='\n'+j.errors.map(e=>`<span class="e">✕ ${e}</span>`).join('\n');
+    if(j.state==='running')html+=`\n处理中：${j.current||'…'} (${j.done}/${j.total})`;
+    if(j.state==='done')html+=`\n\n全部完成 ${j.done}/${j.total}`;
+    $(logSel).innerHTML=html;
+    $(logSel).scrollTop=1e6;
+    if(j.state==='done'||j.state==='error'){clearInterval(t);done&&done()}
+  },700);
+}
+
+/* ---------- init ---------- */
+/* 字幕页：位置预览 / 播放试听 切换 */
+function showPane(p){
+  $$('.ptab').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  $('#prevPane').style.display=p==='prev'?'':'none';
+  $('#player').style.display=p==='play'?'':'none';
+  if(p==='prev'){renderSubPrev(0);$('#player').pause()}
+}
+$$('.ptab').forEach(b=>b.onclick=()=>showPane(b.dataset.p));
+
+/* 字幕位置拖拽：只改底边距 */
+(()=>{
+  const db=$('#subDrag');let drag=null;
+  db.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    drag={sy:e.clientY,t:db.offsetTop};
+    db.classList.add('grabbing');db.setPointerCapture(e.pointerId);
+  });
+  db.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    db.style.top=drag.t+e.clientY-drag.sy+'px';
+  });
+  const end=()=>{
+    if(!drag)return;
+    drag=null;db.classList.remove('grabbing');
+    const img=$('#subPrev');
+    if(!SUBSIZE||!img.clientWidth)return;
+    const s=img.clientWidth/SUBSIZE[0];
+    // 底边距 = 画面高 - 字幕块底部
+    let bm=Math.round(SUBSIZE[1]-(db.offsetTop+db.offsetHeight)/s);
+    bm=Math.min(Math.max(bm,20),SUBSIZE[1]-120);
+    STYLE.sub.bottom_margin=bm;
+    syncStyleInput('sub','bottom_margin');
+    saveStyle();renderSubPrev(0);
+  };
+  db.addEventListener('pointerup',end);
+  db.addEventListener('pointercancel',end);
+  window.addEventListener('resize',placeSubDrag);
+})();
+
+$('#covTitle').addEventListener('input',()=>renderCover());
+(()=>{
+  const db=$('#dragBox');let drag=null;
+  db.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    drag={sx:e.clientX,sy:e.clientY,l:db.offsetLeft,t:db.offsetTop};
+    db.classList.add('grabbing');db.setPointerCapture(e.pointerId);
+  });
+  db.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    // 锁定居中时忽略水平位移，只上下走
+    if(!COVCENTER)db.style.left=drag.l+e.clientX-drag.sx+'px';
+    db.style.top=drag.t+e.clientY-drag.sy+'px';
+  });
+  const end=()=>{
+    if(!drag)return;
+    drag=null;db.classList.remove('grabbing');
+    const img=$('#coverPrev');
+    if(!IMGSIZE||!img.clientWidth)return;
+    const s=img.clientWidth/IMGSIZE[0];
+    const cl=v=>Math.min(Math.max(v,0),1);
+    COVPOS=[COVCENTER?0.5:cl((db.offsetLeft+db.offsetWidth/2)/s/IMGSIZE[0]),
+            cl((db.offsetTop+db.offsetHeight/2)/s/IMGSIZE[1])];
+    updPosInfo();renderCover(0);
+  };
+  db.addEventListener('pointerup',end);
+  db.addEventListener('pointercancel',end);
+  window.addEventListener('resize',placeDragBox);
+})();
+$('#frameAt').addEventListener('input',()=>{
+  $('#frameAtV').textContent=(+$('#frameAt').value).toFixed(1)+'s';renderCover()});
+$('#lockCenter').addEventListener('change',()=>{
+  COVCENTER=$('#lockCenter').checked;
+  // 勾回居中时，把已拖歪的标题立刻拉正
+  if(COVCENTER&&COVPOS){COVPOS=[0.5,COVPOS[1]];renderCover(0)}
+  updPosInfo();
+});
+$('#coverLead').addEventListener('input',()=>{
+  $('#coverLeadV').textContent=(+$('#coverLead').value).toFixed(1)+'s';
+  STYLE.video.cover_lead=+$('#coverLead').value;saveStyle()});
+$('#embedPoster').addEventListener('change',()=>{
+  STYLE.video.embed_poster=$('#embedPoster').checked;saveStyle()});
+$('#saveCoverJpg').addEventListener('change',()=>{
+  STYLE.video.save_cover_jpg=$('#saveCoverJpg').checked;saveStyle()});
+(async()=>{
+  STYLE=await api('/api/style');
+  STYLE.video=STYLE.video||{cover_lead:1.0,embed_poster:false};
+  FLOW=Object.assign({wm:false,sub:true,cover:true,outro:false},STYLE.flow||{});
+  applyFlow();
+  $('#coverLead').value=STYLE.video.cover_lead;
+  $('#coverLeadV').textContent=(+STYLE.video.cover_lead).toFixed(1)+'s';
+  $('#embedPoster').checked=!!STYLE.video.embed_poster;
+  $('#saveCoverJpg').checked=STYLE.video.save_cover_jpg!==false;
+  buildStylePanel($('#subStyle'),'sub',SUB_FLD,()=>renderSubPrev());
+  buildStylePanel($('#covStyle'),'cover',COV_FLD,renderCover);
+  await loadVideos();
+})();
+</script>
+</body>
+</html>

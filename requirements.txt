@@ -1,0 +1,20 @@
+# Web 服务
+fastapi>=0.108
+uvicorn>=0.25
+python-multipart>=0.0.9
+pydantic>=2.0
+
+# 图像处理
+pillow>=10.0
+opencv-python>=4.8
+numpy>=1.24
+
+# 中文语音识别（首次运行会自动下载模型，约 1GB）
+funasr>=1.4
+modelscope>=1.20
+
+# torch 请按自己的 CUDA 版本单独安装，例如：
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+# 没有 GPU 也能跑，会自动退回 CPU（速度慢些）
+torch>=2.0
+torchaudio>=2.0
